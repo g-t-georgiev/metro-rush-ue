@@ -1,0 +1,40 @@
+name: Sync dev with main
+
+# After a release lands on main (dev -> main PR merge), fast-forward dev to the
+# same commit so GitHub never shows dev as "behind" and nobody has to merge
+# main back into dev. Only ever fast-forwards: if dev has moved on with new
+# work, it is left alone and the run says so.
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: sync-dev
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  fast-forward-dev:
+    name: Fast-forward dev to main
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+
+      - name: Fast-forward dev
+        run: |
+          git fetch origin dev
+          if [ "$(git rev-parse origin/dev)" = "$GITHUB_SHA" ]; then
+            echo "dev is already at main ($GITHUB_SHA)."
+          elif git merge-base --is-ancestor origin/dev "$GITHUB_SHA"; then
+            git push origin "$GITHUB_SHA:refs/heads/dev"
+            echo "Fast-forwarded dev to $GITHUB_SHA."
+          else
+            echo "::warning::dev has commits that main does not; left dev unchanged."
+          fi
