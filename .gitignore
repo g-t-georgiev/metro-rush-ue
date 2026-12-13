@@ -1,0 +1,53 @@
+# Visual Studio / Rider
+.vs/
+.idea/
+*.sln
+*.suo
+*.opensdf
+*.sdf
+*.VC.db
+*.VC.opendb
+*.vcxproj*
+.vscode/
+
+# Compiled objects and binaries
+*.slo
+*.lo
+*.o
+*.obj
+*.pch
+*.dll
+*.dylib
+*.so
+*.lib
+*.a
+*.exe
+*.app
+*.ipa
+*.pdb
+*.ilk
+
+# Unreal generated folders (any level, so plugins are covered too)
+Binaries/
+DerivedDataCache/
+Intermediate/
+Saved/
+Build/*/**
+!Build/*/
+Build/*/**/*.*
+!Build/**/*.ico
+.ignore
+
+# Packaged builds and local caches
+Packaged/
+*.zip
+*.7z
+
+# Source art working files that are too big for the repo (keep exports instead)
+*.blend1
+*.blend2
+
+# OS clutter
+Thumbs.db
+desktop.ini
+.DS_Store
