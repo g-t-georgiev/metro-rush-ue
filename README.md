@@ -38,3 +38,8 @@ Commits.
 
 Placeholder models generated with Meshy on the free tier are licensed
 CC BY 4.0 and are credited in `CREDITS.md` as they are added.
+
+## License
+
+Code is released under the [MIT License](LICENSE). Third-party and generated
+assets keep their own licences, listed in `CREDITS.md`.
