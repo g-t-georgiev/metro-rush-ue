@@ -23,9 +23,13 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
+      # The protect-dev ruleset only accepts PRs. Deploy keys are on its
+      # bypass list, so the push goes over SSH with the SYNC_DEV_DEPLOY_KEY
+      # deploy key (write access) instead of the default GITHUB_TOKEN.
       - uses: actions/checkout@v5
         with:
           fetch-depth: 0
+          ssh-key: ${{ secrets.SYNC_DEV_DEPLOY_KEY }}
 
       - name: Fast-forward dev
         run: |
