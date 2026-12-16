@@ -1,0 +1,76 @@
+name: Vehicle core
+
+# Builds the Meridian Drive vehicle library at the pinned tag and runs the MeridianVehicle
+# plugin's engine-free core tests against it, on Linux (gcc) and Windows (MSVC, as Unreal).
+
+on:
+  push:
+    branches: [dev, main]
+    paths:
+      - 'Plugins/MeridianVehicle/**'
+      - '.github/workflows/vehicle-core.yml'
+  pull_request:
+    paths:
+      - 'Plugins/MeridianVehicle/**'
+      - '.github/workflows/vehicle-core.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  core:
+    name: Core tests (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Read the pinned Meridian Drive version
+        id: pin
+        run: |
+          cat Plugins/MeridianVehicle/Source/ThirdParty/MeridianVehicleLib/VERSION >> "$GITHUB_OUTPUT"
+
+      - uses: actions/checkout@v5
+        with:
+          repository: g-t-georgiev/meridian-drive
+          ref: ${{ steps.pin.outputs.tag }}
+          path: meridian
+          lfs: false
+
+      - name: Check the tag, commit and vendored header match
+        run: |
+          test "$(git -C meridian rev-parse HEAD)" = "${{ steps.pin.outputs.commit }}"
+          diff --strip-trailing-cr meridian/crates/vehicle-ffi/include/meridian_vehicle.h \
+            Plugins/MeridianVehicle/Source/ThirdParty/MeridianVehicleLib/include/meridian_vehicle.h
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: meridian
+
+      - name: Build the vehicle library and its reference hash
+        working-directory: meridian
+        run: |
+          rustup toolchain install stable --profile minimal
+          cargo build --locked -p vehicle-ffi --profile ffi
+          cargo run --locked -p vehicle-ffi --profile ffi --example reference > ../reference-hash.txt
+          cat ../reference-hash.txt
+
+      - name: Build the core tests
+        run: |
+          cmake -S Plugins/MeridianVehicle/Tests/Core -B build-core -DCMAKE_BUILD_TYPE=Release \
+            -DMERIDIAN_LIB_DIR="$PWD/meridian/target/ffi"
+          cmake --build build-core --config Release
+
+      - name: Run the core tests
+        run: |
+          exe=build-core/core_tests
+          [ -f build-core/Release/core_tests.exe ] && exe=build-core/Release/core_tests.exe
+          "$exe" meridian/crates/vehicle/cars/sample-coupe.json "$(cat reference-hash.txt)"
